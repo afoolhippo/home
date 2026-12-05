@@ -328,7 +328,7 @@ const GAME_CATALOG = Object.freeze([
   {
     no: 30,
     title: "放課後つみつみ消しゴム",
-    status: "未公開",
+    status: "公開済",
     floor: "放課後ゲーム",
     genre: "落ち物",
     url: "https://afoolhippo.github.io/game30/",

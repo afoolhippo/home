@@ -482,7 +482,7 @@ const GAME_CATALOG = Object.freeze([
   {
     no: 44,
     title: "むしむしスナップ",
-    status: "未公開",
+    status: "公開済",
     floor: "キッズゲーム",
     genre: "クイズ・観察",
     url: "https://afoolhippo.github.io/game44/",

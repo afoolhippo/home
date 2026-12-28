@@ -449,7 +449,7 @@ const GAME_CATALOG = Object.freeze([
   {
     no: 41,
     title: "スーパーかばや",
-    status: "未公開",
+    status: "公開済",
     floor: "フードコート",
     genre: "クイズ・観察",
     url: "https://afoolhippo.github.io/game41/",

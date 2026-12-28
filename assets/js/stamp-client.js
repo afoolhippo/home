@@ -5,6 +5,7 @@
   let initializedId;
   const redirectTo = "https://afoolhippo.github.io/home/stamp.html";
   const db = () => {
+    if (window.KabaStampDb) return window.KabaStampDb;
     if (typeof kabaDb === "undefined") throw new Error("Supabase client is unavailable");
     return kabaDb;
   };

@@ -728,3 +728,29 @@ body {
   font-size: 0.58rem;
   color: #666;
 }
+
+
+/* ロビー：スタンプカード */
+.stamp-entry {
+  display: block;
+  width: 76%;
+  max-width: 330px;
+  margin: 16px auto 18px;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.stamp-entry-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(3px 4px 0 rgba(43, 27, 47, 0.22));
+}
+.stamp-entry:active {
+  transform: translateY(2px);
+}
+.stamp-entry:focus-visible {
+  outline: 3px solid #2b1b2f;
+  outline-offset: 5px;
+  border-radius: 4px;
+}

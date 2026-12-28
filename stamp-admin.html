@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>スタンプ管理｜カバゲーセン</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/stamp-admin.css?v=1">
+</head>
+<body>
+<main>
+<nav><a href="./stamp.html">◀ スタンプカードへ</a></nav>
+<header><h1>スタンプ管理</h1><p>カバゲーセン</p><p id="status" role="status">管理者権限を確認中…</p></header>
+<section id="access" hidden>
+<h2>管理者専用ページ</h2>
+<p id="accessMessage"></p>
+<a class="button" href="./stamp.html">スタンプカードでGoogle連携・復旧</a>
+<button id="retry" type="button">再確認する</button>
+</section>
+<section id="dashboard" hidden>
+<div class="metrics">
+<div><span>カード登録数</span><strong id="users">0</strong><small>件</small></div>
+<div><span>累計スタンプ</span><strong id="stamps">0</strong><small>個</small></div>
+<div><span>10個以上</span><strong id="ten">0</strong><small>件</small></div>
+<div><span>Google連携率</span><strong id="linked">0</strong><small>%</small></div>
+</div>
+<div class="panel">
+<div class="heading"><h2>スタンプ獲得ランキング</h2><button id="reload" type="button">更新</button></div>
+<div class="tools"><label for="query">ニックネーム・カードID</label><input id="query" type="search" placeholder="名前やIDで検索" autocomplete="off"><label for="mode">Google連携</label><select id="mode"><option value="all">すべて</option><option value="linked">連携済み</option><option value="unlinked">未連携</option></select><button type="button" id="csv">全件CSV出力</button></div>
+<p id="resultCount" class="muted" aria-live="polite"></p>
+<div class="table-wrap"><table><thead><tr><th scope="col">順位</th><th scope="col">ニックネーム / ID</th><th scope="col" class="num">獲得数</th><th scope="col">最終獲得日</th><th scope="col">Google</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="empty" class="muted" hidden>該当するカードはありません。</p>
+<p class="muted">登録数はカード数であり、実人数とは限りません。匿名カードや未登録名も集計します。</p>
+</div>
+</section>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="assets/js/supabase-client.js"></script>
+<script defer src="assets/js/stamp-admin.js?v=1"></script>
+</body>
+</html>

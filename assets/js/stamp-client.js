@@ -2,6 +2,8 @@
 (() => {
   "use strict";
   let initPromise;
+  let initializedId;
+  const redirectTo = "https://afoolhippo.github.io/home/stamp.html";
   const db = () => {
     if (typeof kabaDb === "undefined") throw new Error("Supabase client is unavailable");
     return kabaDb;
@@ -18,15 +20,17 @@
     }
     if (!user?.id) throw new Error("User ID is unavailable");
     // Insert only when absent; do not overwrite an existing nickname.
-    const { error } = await client.from("kaba_users")
-      .insert({user_id: user.id});
-    if (error && error.code !== "23505") throw error;
+    if (initializedId !== user.id) {
+      const { error } = await client.from("kaba_users")
+        .insert({user_id: user.id});
+      if (error && error.code !== "23505") throw error;
+      initializedId = user.id;
+    }
     return user.id;
   }
   function userId() {
-    if (!initPromise) initPromise = initialize().catch(error => {
+    if (!initPromise) initPromise = initialize().finally(() => {
       initPromise = undefined;
-      throw error;
     });
     return initPromise;
   }
@@ -38,6 +42,32 @@
     if (error) throw error;
     return {earned:true};
   }
+  function hasGoogle(user) {
+    return !!user?.identities?.some(identity => identity.provider === "google")
+      || user?.app_metadata?.providers?.includes("google") === true;
+  }
+  async function account() {
+    const { data, error } = await db().auth.getSession();
+    if (error) throw error;
+    const user = data.session?.user;
+    return { googleLinked: hasGoogle(user), anonymous: user?.is_anonymous === true };
+  }
+  async function linkGoogle() {
+    await userId();
+    const state = await account();
+    if (state.googleLinked) throw new Error("すでにGoogle連携済みです");
+    if (!state.anonymous) throw new Error("匿名アカウントではありません");
+    const { error } = await db().auth.linkIdentity({
+      provider: "google", options: { redirectTo }
+    });
+    if (error) throw error;
+  }
+  async function restoreGoogle() {
+    const { error } = await db().auth.signInWithOAuth({
+      provider: "google", options: { redirectTo }
+    });
+    if (error) throw error;
+  }
   async function card() {
     const id = await userId();
     const [profile, stamps] = await Promise.all([
@@ -46,7 +76,7 @@
     ]);
     if (profile.error) throw profile.error;
     if (stamps.error) throw stamps.error;
-    return {nickname:profile.data.nickname,stamps:stamps.data};
+    return {nickname:profile.data.nickname,stamps:stamps.data,account:await account()};
   }
   async function setNickname(value) {
     const nickname = String(value).trim() || null;
@@ -55,5 +85,5 @@
     const {error} = await db().from("kaba_users").update({nickname}).eq("user_id",id);
     if (error) throw error;
   }
-  window.KabaStamp = Object.freeze({award,card,setNickname});
+  window.KabaStamp = Object.freeze({award,card,setNickname,linkGoogle,restoreGoogle});
 })();

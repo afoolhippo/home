@@ -4,8 +4,8 @@
   const catalog = Array.isArray(window.GAME_CATALOG) ? window.GAME_CATALOG : [];
   const games = catalog.filter(g=>g.status==="公開済").sort((a,b)=>a.no-b.no);
   const key = g => "game"+g.no;
-  // During pilot rollout, only these games award stamps. Extend this list at rollout.
-  const supported = new Set([8,11,42,71,72]);
+  // Published games verified to have the completion stamp hook. Add new games after integration.
+  const supported = new Set([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,34,35,36,37,39,40,42,44,66,71,72,73,74,75,76]);
   const rewardTargets = [[10,"松"],[30,"竹"],[50,"梅"]];
   const formatter = new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"});
   const date = iso => iso && Number.isFinite(Date.parse(iso)) ? formatter.format(new Date(iso)).replaceAll("/",".") : "";

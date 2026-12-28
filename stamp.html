@@ -21,7 +21,7 @@
     <header class="card-title"><p>カバゲーセン</p><h1>スタンプカード</h1></header>
     <form class="name-form" id="nicknameForm">
       <label for="nickname">おなまえ（ニックネーム・任意）</label>
-      <div class="name-row"><input id="nickname" maxlength="24" autocomplete="nickname" placeholder="ニックネームを登録" disabled readonly><button type="button" id="editName" disabled>登録</button><button id="saveName" disabled hidden>保存</button><button type="button" id="cancelName" hidden>取消</button></div>
+      <div class="name-row"><input id="nickname" maxlength="24" autocomplete="nickname" type="text" inputmode="text" enterkeyhint="done" placeholder="名前を入力" disabled><button type="submit" id="saveName" disabled>登録</button></div>
       <p id="nameStatus" role="status"></p>
     </form>
     <div class="sheet-head"><h2 id="sheetTitle">1枚目</h2><span id="sheetCount">— / 20</span></div>
@@ -68,6 +68,6 @@
 <script defer src="assets/js/game-catalog.js"></script>
 <script defer src="assets/js/supabase-client.js"></script>
 <script defer src="assets/js/stamp-client.js?v=2"></script>
-<script defer src="assets/js/stamp.js?v=3"></script>
+<script defer src="assets/js/stamp.js?v=4"></script>
 </body>
 </html>

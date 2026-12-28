@@ -52,14 +52,10 @@
       setAuthBusy(false);
     }
   }
-  function endEditing(value) {
+  function showNickname(value) {
     editing=false;
     el("nickname").value=value;
-    el("nickname").readOnly=true;
-    el("editName").hidden=false;
-    el("editName").textContent=value?"変更":"登録";
-    el("saveName").hidden=true;
-    el("cancelName").hidden=true;
+    el("saveName").textContent=value?"保存":"登録";
   }
   function drawSheet() {
     el("sheetTitle").textContent=(pageIndex+1)+"枚目";
@@ -128,8 +124,8 @@
     el("meterFill").style.width=next?Math.min(100,count/next[0]*100)+"%":"100%";
     el("rewardProgress").textContent=next?count+" / "+next[0]+" 個":"";
     nickname=data.nickname||"";
-    if(!editing)endEditing(nickname);
-    el("nickname").disabled=false;el("editName").disabled=false;el("saveName").disabled=false;
+    if(!editing)showNickname(nickname);
+    el("nickname").disabled=false;el("saveName").disabled=false;
     const rewards=el("rewards");rewards.replaceChildren();
     for(const [target,label] of rewardTargets){
       const r=document.createElement("div");r.className="reward"+(count>=target?" reached":"");
@@ -171,23 +167,29 @@
     if (/^#(?:error|error_code|error_description)=/.test(url.hash)) url.hash = "";
     history.replaceState(history.state, "", url);
   }
-  el("editName").addEventListener("click",()=>{
+  el("nickname").addEventListener("input",()=>{
     editing=true;
-    el("nickname").readOnly=false;
-    el("editName").hidden=true;
-    el("saveName").hidden=false;
-    el("cancelName").hidden=false;
     el("nameStatus").textContent="";
-    el("nickname").focus();
   });
-  el("cancelName").addEventListener("click",()=>{endEditing(nickname);el("nameStatus").textContent="";});
   el("nicknameForm").addEventListener("submit",async e=>{
-    e.preventDefault();if(!editing||el("saveName").disabled)return;
-    const button=el("saveName");button.disabled=true;el("cancelName").disabled=true;el("nickname").readOnly=true;
-    const value=el("nickname").value.trim();
-    try{await window.KabaStamp.setNickname(value);nickname=value;endEditing(nickname);el("nameStatus").textContent="保存しました。";}
-    catch(error){console.error(error);el("nameStatus").textContent="保存できませんでした。もう一度お試しください。";el("nickname").readOnly=false;}
-    finally{button.disabled=false;el("cancelName").disabled=false;}
+    e.preventDefault();
+    const input=el("nickname"),button=el("saveName");
+    if(button.disabled)return;
+    const value=input.value.trim();
+    if(!value&&!nickname){
+      input.focus();
+      el("nameStatus").textContent="ニックネームを入力してください。";
+      return;
+    }
+    button.disabled=true;
+    try{
+      await window.KabaStamp.setNickname(value);
+      nickname=value;
+      if(input.value.trim()===value)showNickname(nickname);
+      el("nameStatus").textContent="保存しました。";
+    }
+    catch(error){console.error(error);el("nameStatus").textContent="保存できませんでした。もう一度お試しください。";}
+    finally{button.disabled=false;}
   });
   window.addEventListener("pageshow",e=>{if(e.persisted){setAuthBusy(false);el("authStatus").textContent="";load()}});
   load();

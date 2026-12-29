@@ -493,7 +493,7 @@ const GAME_CATALOG = Object.freeze([
   {
     no: 45,
     title: "カバチロ",
-    status: "未公開",
+    status: "公開済",
     floor: "放課後ゲーム",
     genre: "アクション",
     url: "https://afoolhippo.github.io/game45/",

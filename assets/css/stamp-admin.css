@@ -3,8 +3,8 @@
 .admin-jump{text-align:right;margin:0 0 10px;font-size:13px}.game-panel{margin-top:16px;scroll-margin-top:10px}.game-table{min-width:0;table-layout:fixed}.game-table th:first-child{width:48px}.game-table th:last-child{width:120px}.game-table .name a{text-decoration:underline;text-underline-offset:3px}.game-bar{height:5px;border-radius:3px;background:#e7d8b7;overflow:hidden;margin-top:4px}.game-bar>span{display:block;height:100%;background:var(--red)}@media(max-width:540px){.game-table th:first-child{width:38px}.game-table th:last-child{width:95px}.game-table td{padding:8px 4px}}
 
 .history-toggle{font:inherit;color:var(--ink);background:none;border:0;border-radius:2px;padding:4px 0;text-align:left;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;cursor:pointer}
-.history-toggle::after{content:" ▾";color:var(--red);font-size:11px;text-decoration:none;display:inline-block}
-.history-toggle[aria-expanded="true"]::after{content:" ▴"}
+.history-toggle::after{content:"▼";color:var(--red);font-size:16px;font-weight:bold;line-height:1;margin-left:6px;text-decoration:none;display:inline-block;vertical-align:baseline}
+.history-toggle[aria-expanded="true"]::after{content:"▲"}
 .history-row>td{padding:5px 6px 12px}
 .history-panel{background:#f2e5c9;border:1px solid var(--line);border-radius:5px;padding:10px 12px;width:min(100%,calc(100vw - 64px));max-width:650px}
 .history-title{margin:0 0 6px;font-weight:bold;font-size:13px;color:var(--red)}

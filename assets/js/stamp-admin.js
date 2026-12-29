@@ -1,14 +1,14 @@
 (() => {
   "use strict";
   const el=id=>document.getElementById(id);
-  let cards=[],gameRows=[],gameReady=false,busy=false,authorized=false,version=0;
+  let cards=[],gameRows=[],detailsReady=false,gameReady=false,busy=false,authorized=false,version=0;
   const fmt=new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"});
   const date=v=>v&&Number.isFinite(Date.parse(v))?fmt.format(new Date(v)).replaceAll("/","."):"—";
   const num=v=>Number(v).toLocaleString("ja-JP");
   const displayName=r=>String(r.nickname||"").trim()||"未登録";
   const status=(msg,kind="")=>{el("status").textContent=msg;el("status").className=kind;};
   function clear(){
-    authorized=false;cards=[];gameRows=[];gameReady=false;el("dashboard").hidden=true;el("rows").replaceChildren();
+    authorized=false;cards=[];gameRows=[];detailsReady=false;gameReady=false;el("dashboard").hidden=true;el("rows").replaceChildren();
     el("gameRows").replaceChildren();el("gameResults").hidden=true;el("gameStatus").textContent="集計を確認中…";
     for(const id of ["users","earnedUsers","zeroUsers","stamps","ten","linked"])el(id).textContent="0";
   }
@@ -19,24 +19,52 @@
   function cell(tr,value,cls=""){
     const td=document.createElement("td");td.className=cls;td.textContent=String(value);tr.append(td);return td;
   }
+  function fillHistory(panel,r){
+    const heading=document.createElement("p");heading.className="history-title";heading.textContent="獲得済みゲーム（"+num(r.games.length)+"件）";panel.append(heading);
+    if(!r.games.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="まだスタンプを獲得していません。";panel.append(empty);return;}
+    const catalog=new Map((Array.isArray(window.GAME_CATALOG)?window.GAME_CATALOG:[]).map(g=>["game"+g.no,g]));
+    const list=document.createElement("ol");list.className="history-list";
+    for(const stamp of r.games){
+      const item=document.createElement("li"),label=document.createElement("span"),day=document.createElement("span");
+      const id=String(stamp.game_id),game=catalog.get(id);label.textContent=game?.title||id+"（台帳未登録）";day.className="history-day";day.textContent=date(stamp.created_at);
+      item.append(label,day);list.append(item);
+    }
+    panel.append(list);
+  }
+  function attachHistory(tbody,tr,name,r,index){
+    const detail=document.createElement("tr");detail.className="history-row";detail.hidden=true;detail.id="history-"+index;
+    const td=document.createElement("td");td.colSpan=6;
+    const panel=document.createElement("div");panel.className="history-panel";td.append(panel);detail.append(td);tbody.append(detail);
+    const trigger=document.createElement("button");trigger.type="button";trigger.className="history-toggle";trigger.textContent=displayName(r);
+    trigger.setAttribute("aria-expanded","false");trigger.setAttribute("aria-controls",detail.id);
+    trigger.addEventListener("click",()=>{
+      if(!authorized||!detailsReady)return;
+      const open=detail.hidden;
+      if(open){panel.replaceChildren();fillHistory(panel,r);}else{panel.replaceChildren();}
+      detail.hidden=!open;trigger.setAttribute("aria-expanded",String(open));
+    });
+    name.textContent="";name.append(trigger);
+  }
   function render(){
     if(!authorized)return;
     const query=el("query").value.trim().toLocaleLowerCase("ja-JP"),mode=el("mode").value,stampMode=el("stampMode").value;
     const filtered=cards.filter(r=>(stampMode==="all"||(stampMode==="earned"?Number(r.stamp_count)>0:Number(r.stamp_count)===0))&&(mode==="all"||(mode==="linked"?r.google_linked:!r.google_linked))&&(!query||(displayName(r)+" "+r.card_code).toLocaleLowerCase("ja-JP").includes(query)));
     const tbody=el("rows");tbody.replaceChildren();
-    for(const r of filtered){
+    for(const [index,r] of filtered.entries()){
       const tr=document.createElement("tr");
       cell(tr,Number(r.stamp_count)>0?r.rank:"—");const name=cell(tr,displayName(r),"name");
       const code=document.createElement("small");code.className="id";code.textContent=r.card_code;name.append(code);
       cell(tr,num(r.stamp_count),"num");cell(tr,date(r.card_created_at));cell(tr,date(r.last_stamp_at));
       const td=cell(tr,"");const badge=document.createElement("span");badge.className="badge"+(r.google_linked?" linked":"");badge.textContent=r.google_linked?"連携済み":"未連携";td.append(badge);tbody.append(tr);
+      if(detailsReady){attachHistory(tbody,tr,name,r,index);name.append(code);}
     }
     el("resultCount").textContent=num(filtered.length)+" / "+num(cards.length)+" 件";
     el("empty").hidden=filtered.length!==0;
   }
-  function show(data){
+  function show(data,hasDetails=false){
     if(!Array.isArray(data))throw Error("Invalid response");
-    cards=data;authorized=true;
+    cards=data;authorized=true;detailsReady=hasDetails&&cards.every(r=>Array.isArray(r.games));
+    el("detailNotice").hidden=detailsReady;el("detailHint").hidden=!detailsReady;
     const n=cards.length, linked=cards.filter(r=>r.google_linked).length;
     const earned=cards.filter(r=>Number(r.stamp_count)>0).length;
     el("earnedUsers").textContent=num(earned);el("zeroUsers").textContent=num(n-earned);
@@ -99,7 +127,13 @@
       const session=await kabaDb.auth.getSession();
       if(seq!==version)return;
       if(session.error||!session.data.session){deny("Googleアカウントで連携・復旧してから、このページを開いてください。");return;}
-      const {data,error}=await kabaDb.rpc("kaba_admin_stamp_ranking");
+      let {data,error}=await kabaDb.rpc("kaba_admin_stamp_ranking_details");
+      if(seq!==version)return;
+      let hasDetails=!error;
+      if(error?.code==="PGRST202"){
+        ({data,error}=await kabaDb.rpc("kaba_admin_stamp_ranking"));
+        hasDetails=false;
+      }
       if(seq!==version)return;
       if(error){
         if(error.code==="42501")deny("このアカウントには管理者権限がありません。");
@@ -107,7 +141,7 @@
         else deny("データの取得に失敗しました。通信またはSupabase設定をご確認ください。");
         return;
       }
-      show(data);
+      show(data,hasDetails);
       await loadGameStats(seq);
     }catch{if(seq===version)deny("管理者ページの読み込みに失敗しました。再確認してください。");}
     finally{busy=false;el("reload").disabled=false;el("retry").disabled=false;el("gameReload").disabled=false;}

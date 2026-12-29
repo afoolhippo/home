@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>スタンプ管理｜カバゲーセン</title>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/stamp-admin.css?v=2">
+<link rel="stylesheet" href="assets/css/stamp-admin.css?v=3">
 </head>
 <body>
 <main>
@@ -27,6 +27,7 @@
 <div><span>10個以上</span><strong id="ten">0</strong><small>件</small></div>
 <div><span>Google連携率</span><strong id="linked">0</strong><small>%</small></div>
 </div>
+<nav class="admin-jump"><a href="#gameStats">ゲーム別獲得者数へ ↓</a></nav>
 <div class="panel">
 <div class="heading"><h2>スタンプ獲得ランキング</h2><button id="reload" type="button">更新</button></div>
 <div class="tools"><label for="query">ニックネーム・カードID</label><input id="query" type="search" placeholder="名前やIDで検索" autocomplete="off"><label for="stampMode">獲得状況</label><select id="stampMode"><option value="earned" selected>1個以上</option><option value="all">すべて</option><option value="zero">0個</option></select><label for="mode">Google連携</label><select id="mode"><option value="all">すべて</option><option value="linked">連携済み</option><option value="unlinked">未連携</option></select><button type="button" id="csv">全件CSV出力</button></div>
@@ -36,10 +37,22 @@
 <p id="dateNotice" class="muted" hidden>カード作成日を表示するには管理者用SQLを更新してください。</p>
 <p class="muted">登録数はカード数であり、実人数とは限りません。匿名カードや未登録名も集計します。</p>
 </div>
+<section class="panel game-panel" id="gameStats" aria-labelledby="gameStatsTitle">
+<div class="heading"><h2 id="gameStatsTitle">ゲーム別スタンプ獲得者数</h2><button id="gameReload" type="button">更新</button></div>
+<p class="muted">同じカードは1作品につき1件。延べプレイ回数ではありません。</p>
+<p id="gameStatus" class="muted" role="status">集計を確認中…</p>
+<div id="gameResults" hidden>
+<div class="tools"><label for="gameQuery">ゲーム名</label><input id="gameQuery" type="search" placeholder="ゲーム名やIDで検索" autocomplete="off"><label for="gameMode">獲得状況</label><select id="gameMode"><option value="all">すべて</option><option value="earned">1件以上</option><option value="zero">0件</option></select><button type="button" id="gameCsv">全件CSV出力</button></div>
+<p id="gameResultCount" class="muted" aria-live="polite"></p>
+<div class="table-wrap"><table class="game-table"><thead><tr><th scope="col">順位</th><th scope="col">ゲーム名</th><th scope="col" class="num">獲得カード数</th></tr></thead><tbody id="gameRows"></tbody></table></div>
+<p id="gameEmpty" class="muted" hidden>該当するゲームはありません。</p>
+</div>
+</section>
 </section>
 </main>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="assets/js/supabase-client.js"></script>
-<script defer src="assets/js/stamp-admin.js?v=2"></script>
+<script defer src="assets/js/game-catalog.js"></script>
+<script defer src="assets/js/stamp-admin.js?v=3"></script>
 </body>
 </html>

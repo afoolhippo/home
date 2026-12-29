@@ -1,14 +1,15 @@
 (() => {
   "use strict";
   const el=id=>document.getElementById(id);
-  let cards=[],busy=false,authorized=false,version=0;
+  let cards=[],gameRows=[],gameReady=false,busy=false,authorized=false,version=0;
   const fmt=new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"});
   const date=v=>v&&Number.isFinite(Date.parse(v))?fmt.format(new Date(v)).replaceAll("/","."):"—";
   const num=v=>Number(v).toLocaleString("ja-JP");
   const displayName=r=>String(r.nickname||"").trim()||"未登録";
   const status=(msg,kind="")=>{el("status").textContent=msg;el("status").className=kind;};
   function clear(){
-    authorized=false;cards=[];el("dashboard").hidden=true;el("rows").replaceChildren();
+    authorized=false;cards=[];gameRows=[];gameReady=false;el("dashboard").hidden=true;el("rows").replaceChildren();
+    el("gameRows").replaceChildren();el("gameResults").hidden=true;el("gameStatus").textContent="集計を確認中…";
     for(const id of ["users","earnedUsers","zeroUsers","stamps","ten","linked"])el(id).textContent="0";
   }
   function deny(msg){
@@ -46,10 +47,53 @@
     el("access").hidden=true;el("dashboard").hidden=false;
     status("● 管理者認証済み","ok");render();
   }
+  function showGameStats(data){
+    if(!Array.isArray(data))throw Error("Invalid game response");
+    if(!Array.isArray(window.GAME_CATALOG))throw Error("Game catalog unavailable");
+    const counts=new Map(data.map(r=>[String(r.game_id),Number(r.card_count)]));
+    if(data.some(r=>!r.game_id||!Number.isSafeInteger(Number(r.card_count))||Number(r.card_count)<0))throw Error("Invalid game count");
+    const catalog=new Map(window.GAME_CATALOG.map(g=>["game"+g.no,g]));
+    gameRows=[...catalog].filter(([id,g])=>g.status==="公開済"||counts.has(id))
+      .map(([id,g])=>({id,title:g.title,url:g.status==="公開済"?g.url:null,count:counts.get(id)||0,published:g.status==="公開済"}));
+    for(const [id,count] of counts)if(!catalog.has(id))gameRows.push({id,title:id+"（台帳未登録）",url:null,count,published:false});
+    gameRows.sort((a,b)=>b.count-a.count||Number(a.id.replace(/^game/,""))-Number(b.id.replace(/^game/,""))||a.id.localeCompare(b.id));
+    let last=-1,rank=0;
+    gameRows.forEach((r,i)=>{if(r.count!==last){rank=i+1;last=r.count;}r.rank=r.count>0?rank:"—";});
+    gameReady=true;el("gameStatus").textContent="全カードの獲得記録を集計しました。";el("gameResults").hidden=false;renderGames();
+  }
+  function renderGames(){
+    if(!authorized||!gameReady)return;
+    const query=el("gameQuery").value.trim().toLocaleLowerCase("ja-JP"),mode=el("gameMode").value;
+    const filtered=gameRows.filter(r=>(mode==="all"||(mode==="earned"?r.count>0:r.count===0))&&(!query||(r.title+" "+r.id).toLocaleLowerCase("ja-JP").includes(query)));
+    const tbody=el("gameRows");tbody.replaceChildren();const max=gameRows[0]?.count||1;
+    for(const r of filtered){
+      const tr=document.createElement("tr");cell(tr,r.rank);const name=cell(tr,"","name");
+      if(r.url){const a=document.createElement("a");a.href=r.url;a.textContent=r.title;name.append(a);}
+      else{name.textContent=r.title;}
+      if(!r.published){const note=document.createElement("small");note.className="id";note.textContent="公開対象外・過去の記録";name.append(note);}
+      const td=cell(tr,num(r.count),"num");
+      const bar=document.createElement("div");bar.className="game-bar";bar.setAttribute("aria-hidden","true");
+      const fill=document.createElement("span");fill.style.width=(100*r.count/max)+"%";bar.append(fill);td.append(bar);tbody.append(tr);
+    }
+    el("gameResultCount").textContent=num(filtered.length)+" / "+num(gameRows.length)+" 作品";
+    el("gameEmpty").hidden=filtered.length!==0;
+  }
+  async function loadGameStats(seq){
+    if(!authorized||seq!==version)return;
+    try{
+      const {data,error}=await kabaDb.rpc("kaba_admin_game_stamp_counts");
+      if(seq!==version||!authorized)return;
+      if(error){
+        if(error.code==="42501"){deny("このアカウントには管理者権限がありません。");return;}
+        el("gameStatus").textContent=error.code==="PGRST202"?"ゲーム別集計用SQLが未設定です。SQL Editorで設定してから更新してください。":"ゲーム別集計の取得に失敗しました。更新して再試行してください。";return;
+      }
+      showGameStats(data);
+    }catch{if(seq===version&&authorized)el("gameStatus").textContent="ゲーム別集計を読み込めませんでした。更新して再試行してください。";}
+  }
   async function load(){
     if(busy)return;
     busy=true;const seq=++version;clear();el("access").hidden=true;status("管理者権限を確認中…");
-    el("reload").disabled=true;el("retry").disabled=true;
+    el("reload").disabled=true;el("retry").disabled=true;el("gameReload").disabled=true;
     try{
       if(typeof kabaDb==="undefined")throw Error("Client unavailable");
       const session=await kabaDb.auth.getSession();
@@ -64,8 +108,9 @@
         return;
       }
       show(data);
+      await loadGameStats(seq);
     }catch{if(seq===version)deny("管理者ページの読み込みに失敗しました。再確認してください。");}
-    finally{busy=false;el("reload").disabled=false;el("retry").disabled=false;}
+    finally{busy=false;el("reload").disabled=false;el("retry").disabled=false;el("gameReload").disabled=false;}
   }
   // Prefix formula-like strings before quoting for spreadsheet safety.
   function csvField(v){
@@ -79,6 +124,13 @@
     const blob=new Blob(["\uFEFF"+records.map(row=>row.map(csvField).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="kaba_stamp_ranking_"+fmt.format(new Date()).replaceAll("/","")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
+  el("gameCsv").addEventListener("click",()=>{
+    if(!authorized||!gameReady)return;
+    const records=[["順位","ゲームID","ゲーム名","獲得カード数","公開状況"],...gameRows.map(r=>[r.rank==="—"?"":r.rank,r.id,r.title,r.count,r.published?"公開済":"公開対象外"])];
+    const blob=new Blob(["\uFEFF"+records.map(row=>row.map(csvField).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="kaba_game_stamp_counts_"+fmt.format(new Date()).replaceAll("/","")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  el("gameQuery").addEventListener("input",renderGames);el("gameMode").addEventListener("change",renderGames);el("gameReload").addEventListener("click",load);
   el("query").addEventListener("input",render);el("mode").addEventListener("change",render);el("stampMode").addEventListener("change",render);
   el("reload").addEventListener("click",load);el("retry").addEventListener("click",load);
   window.addEventListener("pagehide",()=>{version++;clear();});

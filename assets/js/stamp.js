@@ -4,8 +4,10 @@
   const catalog = Array.isArray(window.GAME_CATALOG) ? window.GAME_CATALOG : [];
   const games = catalog.filter(g=>g.status==="公開済").sort((a,b)=>a.no-b.no);
   const key = g => "game"+g.no;
-  // Published games verified to have the completion stamp hook. Add new games after integration.
-  const supported = new Set([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,34,35,36,37,39,40,42,44,66,71,72,73,74,75,76]);
+  // 公開済みゲームは原則スタンプ対応。未対応の例外のみゲーム台帳で
+  // stampEnabled: false を指定する（省略または true の場合は対応）。
+  // 新規ゲーム公開時にこのファイルを編集する必要はない。
+  const isStampEnabled = g => g.stampEnabled !== false;
   const rewardTargets = [[10,"松"],[30,"竹"],[50,"梅"]];
   const formatter = new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"});
   const date = iso => iso && Number.isFinite(Date.parse(iso)) ? formatter.format(new Date(iso)).replaceAll("/",".") : "";
@@ -80,7 +82,7 @@
   function drawList() {
     const list=el("gameList");list.replaceChildren();
     for(const g of games){
-      const earned=stampMap.has(key(g)), available=supported.has(g.no);
+      const earned=stampMap.has(key(g)), available=isStampEnabled(g);
       if(filter==="done"&&!earned || filter==="missing"&&(earned||!available))continue;
       const a=document.createElement("a");a.className="game-row"+(!earned&&!available?" planned":"");a.href=g.url;
       const icon=document.createElement("span");icon.className="game-icon";
@@ -118,7 +120,7 @@
     el("progress").textContent=count+" 個";
     el("collectionCount").textContent=count+" / "+games.length+" 個";
     el("collectionFill").style.width=(games.length?count/games.length*100:0)+"%";
-    el("pilotNote").hidden=games.every(g=>supported.has(g.no));
+    el("pilotNote").hidden=games.every(g=>isStampEnabled(g));
     const next=rewardTargets.find(([target])=>target>count);
     el("nextReward").textContent=next?"次の粗品まで あと"+(next[0]-count)+"個！":"すべての粗品コース達成！";
     el("meterFill").style.width=next?Math.min(100,count/next[0]*100)+"%":"100%";

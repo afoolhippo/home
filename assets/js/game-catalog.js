@@ -830,6 +830,17 @@ const GAME_CATALOG = Object.freeze([
     image: "./assets/images/games/game76.png",
     rankingEnabled: true,
     supabaseId: "game76"
+  },
+  {
+    no: 78,
+    title: "なすみくじ",
+    status: "公開済",
+    floor: "実験場",
+    genre: "クイズ・観察",
+    url: "https://afoolhippo.github.io/game78/",
+    image: "./assets/images/games/game78.png",
+    rankingEnabled: true,
+    supabaseId: "game78"
   }
 ]);
 
